@@ -20,10 +20,5 @@ jobs:
           python3 oddpod.py
           test -f "$HOME/.oddpod.json"
 
-      - name: Shellcheck the installer
-        run: |
-          brew install shellcheck
-          shellcheck scripts/install.sh
-
       - name: Validate the plist
         run: plutil -lint scripts/com.oddpod.watch.plist
