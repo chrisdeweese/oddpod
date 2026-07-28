@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Self-test
+        run: python3 oddpod.py --selftest
+
+      - name: Smoke test a real poll
+        # No AirPods on a runner, so this asserts it exits cleanly with no devices.
+        run: |
+          python3 oddpod.py
+          test -f "$HOME/.oddpod.json"
+
+      - name: Shellcheck the installer
+        run: |
+          brew install shellcheck
+          shellcheck scripts/install.sh
+
+      - name: Validate the plist
+        run: plutil -lint scripts/com.oddpod.watch.plist
