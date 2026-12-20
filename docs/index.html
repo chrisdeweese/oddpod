@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Oddpod — know when only one AirPod is charging</title>
-<meta name="description" content="A tiny macOS background check that notifies you the moment one AirPod is charging and the other isn't. Free, open source, no network access.">
+<meta name="description" content="Oddpod checks AirPod batteries every two minutes on macOS. With at least ten minutes of readings, it can warn when only one appears to be charging.">
 <meta property="og:title" content="Oddpod">
 <meta property="og:description" content="One charged AirPod is zero AirPods.">
 <meta property="og:image" content="https://raw.githubusercontent.com/chrisdeweese/oddpod/main/oddpod.png">
@@ -77,7 +77,8 @@
     background: var(--code-bg); border: 1px solid var(--line); border-radius: 9px;
     padding: 11px 15px; font-size: 14px; display: flex; align-items: center; gap: 11px;
   }
-  .oneliner .prompt { color: var(--muted); user-select: none; }
+  .oneliner { text-decoration: none; font-weight: 600; }
+  .oneliner:hover { border-color: var(--muted); }
   .ghost { color: var(--muted); text-decoration: none; font-size: 15px; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
   .ghost:hover { color: var(--text); border-color: var(--muted); }
 
@@ -159,14 +160,12 @@
   .num { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 12px; letter-spacing: .04em; }
 
   .split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 56px; align-items: start; }
-  @media (max-width: 780px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+  @media (max-width: 780px) { .split { grid-template-columns: minmax(0,1fr); gap: 32px; } }
 
   pre {
     background: var(--code-bg); border: 1px solid var(--line); border-radius: 11px;
     padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.75; margin: 0;
   }
-  pre .prompt { color: var(--muted); user-select: none; }
-  pre .cmt { color: var(--muted); }
 
   ul.limits { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
   ul.limits li { display: flex; gap: 13px; font-size: 15.5px; }
@@ -201,12 +200,13 @@
   <header>
     <h1>One charged AirPod is zero AirPods.</h1>
     <p class="lede">
-      A bud doesn't seat, only one charges, and you find out in the car.
-      <b>Oddpod notices in two minutes and tells you.</b>
+      The case clicks shut, but one AirPod isn't seated.
+      <b>Oddpod checks both batteries on your Mac every two minutes.</b>
+      With at least ten minutes of readings, it can warn you when only one appears to be charging.
     </p>
     <div class="cta">
-      <div class="oneliner"><span class="prompt">$</span> git clone &amp;&amp; ./scripts/install.sh</div>
-      <a class="ghost" href="#install">Read the whole install →</a>
+      <a class="oneliner" href="#install">Install on macOS →</a>
+      <a class="ghost" href="https://github.com/chrisdeweese/oddpod/blob/main/oddpod.py">Read the source</a>
     </div>
 
     <div class="demo">
@@ -245,19 +245,17 @@
       <div>
         <div class="num">01</div>
         <h3>Reads what macOS already knows</h3>
-        <p>Every two minutes, the same left and right percentages your battery widget
-        shows. No pairing, no driver, no admin rights.</p>
+        <p>Every two minutes, Oddpod asks macOS for separate left and right battery levels. It compares the oldest and newest readings in a 20-minute window.</p>
       </div>
       <div>
         <div class="num">02</div>
-        <h3>Watches for divergence</h3>
-        <p>Twenty minutes of history. One bud climbs 3%, the other hasn't moved — that's
-        not a slow charge, that's a bud that isn't seated.</p>
+        <h3>Compares the two buds</h3>
+        <p>With at least ten minutes of history, Oddpod checks whether one bud gained at least 3 percentage points while the other stayed flat or dropped and is below 95%.</p>
       </div>
       <div>
         <div class="num">03</div>
-        <h3>Tells you while it still matters</h3>
-        <p>A native notification, once an hour at most. At the desk, not in the car.</p>
+        <h3>Tells you which one to check</h3>
+        <p>A Mac notification names the bud to reseat. Repeat alerts pause for an hour unless the pair comes back in sync sooner.</p>
       </div>
     </div>
   </section>
@@ -281,21 +279,16 @@
     <h2>Install</h2>
     <div class="split">
       <div>
-        <p class="muted">macOS with AirPods already paired. Python 3 ships with the
-        system — there's nothing else to install.</p>
-        <p class="muted">One thing to check: notifications come from <b>Script Editor</b>,
-        so enable it under System Settings → Notifications.</p>
-        <p class="muted"><code>./scripts/install.sh --uninstall</code> removes everything.</p>
+        <p class="muted">Pair your AirPods with your Mac. For Git and <code>/usr/bin/python3</code>, install Apple’s Command Line Tools if needed: run <code>xcode-select --install</code> in Terminal and finish setup first.</p>
+        <p class="muted">Run these commands in Terminal from a folder where you can keep Oddpod. The agent runs directly from that copy.</p>
       </div>
       <div>
-<pre><span class="prompt">$</span> git clone https://github.com/chrisdeweese/oddpod
-<span class="prompt">$</span> cd oddpod
-<span class="prompt">$</span> ./scripts/install.sh
-Oddpod is watching. Checks every 2 minutes.
-
-<span class="cmt"># confirm it's running</span>
-<span class="prompt">$</span> launchctl list | grep oddpod
--	0	com.oddpod.watch</pre>
+<pre><code>git clone https://github.com/chrisdeweese/oddpod
+cd oddpod
+./scripts/install.sh
+launchctl list | grep com.oddpod.watch</code></pre>
+        <p class="muted" style="margin-top: 18px">Look for <code>com.oddpod.watch</code> in the output. Allow notifications from <b>Script Editor</b> in System Settings → Notifications.</p>
+        <p class="muted">To uninstall, run <code>./scripts/install.sh --uninstall</code> from the <code>oddpod</code> folder. This removes the agent and battery history. You can then delete the folder.</p>
       </div>
     </div>
   </section>
@@ -304,9 +297,7 @@ Oddpod is watching. Checks every 2 minutes.
     <h2>What it doesn't do</h2>
     <div class="split">
       <div>
-        <p class="muted">It runs forever, so the limits matter more than the features.
-        Under 100 lines of Python in one file — reading it takes less time than this
-        page.</p>
+        <p class="muted">The check runs in the background. You can read the whole thing in <a href="https://github.com/chrisdeweese/oddpod/blob/main/oddpod.py">one Python file</a>.</p>
       </div>
       <ul class="limits">
         <li>
@@ -323,7 +314,7 @@ Oddpod is watching. Checks every 2 minutes.
         </li>
         <li>
           <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--green)" stroke-width="1.6"/><path d="M4.7 8.2l2.2 2.2 4.4-4.6" fill="none" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span><b>Writes one file.</b> <code>~/.oddpod.json</code> — twenty minutes of percentages.</span>
+          <span><b>Local history.</b> <code>~/.oddpod.json</code> holds device names, timestamped readings and alert times.</span>
         </li>
         <li>
           <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--green)" stroke-width="1.6"/><path d="M4.7 8.2l2.2 2.2 4.4-4.6" fill="none" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -331,7 +322,7 @@ Oddpod is watching. Checks every 2 minutes.
         </li>
         <li>
           <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--amber)" stroke-width="1.6"/><path d="M8 4.6v4.2M8 11.2v.2" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span><b>It infers charging from rising percentages.</b> macOS exposes no charging flag for AirPods, so it needs ten minutes of history before calling a bud stuck. It errs toward silence.</span>
+          <span><b>It can’t tell if a bud is seated.</b> Oddpod infers charging from battery changes. If neither side rises, it stays quiet.</span>
         </li>
       </ul>
     </div>
@@ -347,7 +338,7 @@ Oddpod is watching. Checks every 2 minutes.
     </span>
     <span>MIT licensed. Provided as is, without warranty.</span>
     <span>For AirPods and AirPods Pro — anything macOS reports a left and right battery for.</span>
-    <a href="https://github.com/chrisdeweese/oddpod" style="margin-left:auto">Source</a>
+    <a href="https://github.com/chrisdeweese/oddpod" style="margin-left:auto">Star Oddpod on GitHub</a>
   </footer>
 </div>
 
