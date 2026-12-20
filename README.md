@@ -2,8 +2,9 @@
 
 **One charged AirPod is zero AirPods.**
 
-A bud doesn't seat, only one charges, and you find out in the car. Oddpod notices in
-two minutes and tells you.
+The case clicks shut, but one AirPod isn't seated. Oddpod checks both batteries on
+your Mac every two minutes. With at least ten minutes of readings, it can warn you
+when only one appears to be charging.
 
 [![CI](https://github.com/chrisdeweese/oddpod/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisdeweese/oddpod/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -12,30 +13,37 @@ two minutes and tells you.
 
 ![macOS notification reading "Chris's AirPods Pro — Right AirPod is NOT charging (67%) — left went 83%→91%"](oddpod.png)
 
-## Quick start
+## Install
+
+Pair your AirPods with your Mac. Oddpod needs separate left and right battery levels,
+Git and `/usr/bin/python3`. If you're missing the Command Line Tools, run
+`xcode-select --install` in Terminal and finish the installation first.
+
+Choose a folder where you can keep Oddpod. The launch agent runs the script
+from that location. In Terminal:
 
 ```sh
 git clone https://github.com/chrisdeweese/oddpod
 cd oddpod
 ./scripts/install.sh
+launchctl list | grep com.oddpod.watch
 ```
 
-That's it — no dependencies, no build. Needs `/usr/bin/python3`, which arrives with the
-Command Line Tools (`xcode-select --install`); the installer checks and stops if it's
-missing rather than failing silently later.
+Look for `com.oddpod.watch` in the last command's output. Allow notifications from
+**Script Editor** in System Settings → Notifications. No pip packages or sudo needed.
 
-**One thing to check:** notifications are delivered by **Script Editor**, so it must be
-enabled under System Settings → Notifications. Otherwise Oddpod fires silently forever.
-
-Uninstall with `./scripts/install.sh --uninstall`.
+**Uninstall:** From the `oddpod` folder, run `./scripts/install.sh --uninstall`. This
+unloads the agent and removes its plist and battery history. You can then delete the folder.
 
 ## What it does
 
-Every two minutes, a launch agent reads the left and right AirPod battery percentages —
-the same ones your battery widget shows — and keeps twenty minutes of history. When one
-bud climbs at least 3% while the other hasn't moved at all, that's not a slow charge:
-that's a bud that isn't seated. You get one native notification, at most once an hour,
-re-armed when the pair comes back in sync.
+Every two minutes, a macOS launch agent checks Bluetooth battery levels. Oddpod
+compares the oldest and newest readings in a 20-minute window. They must be at least
+10 minutes apart. If one bud gains at least 3 percentage points while the other
+stays flat or drops and is below 95%, you get a notification naming the bud to check.
+
+Repeat alerts for the same pair have an hour's cooldown. If the warning clears and
+the batteries are less than 3 points apart, Oddpod resets the cooldown early.
 
 ## Why not just look at the widget
 
@@ -51,9 +59,9 @@ Constants at the top of [`oddpod.py`](oddpod.py). Edit and re-run `./scripts/ins
 | --- | --- | --- |
 | `WINDOW` | 20 min | How much history is kept |
 | `MIN_SPAN` | 10 min | History required before it will judge |
-| `RISE` | 3% | Climb that counts as charging |
+| `RISE` | 3 points | Climb that counts as charging |
 | `FULL` | 95% | A bud this high is done, not stuck |
-| `COOLDOWN` | 60 min | Minimum gap between repeat alerts |
+| `COOLDOWN` | 60 min | Repeat alert delay unless the pair resyncs |
 
 Poll interval lives in `scripts/com.oddpod.watch.plist` (`StartInterval`, seconds).
 
@@ -69,18 +77,16 @@ Deliberately boring, because it runs forever:
 - **No admin privileges.** No helper tool, no privilege escalation, no kernel extension.
   It runs as you, in your login session.
 - **Reads one read-only command:** `system_profiler SPBluetoothDataType -json`.
-- **Writes one file:** `~/.oddpod.json`, holding twenty minutes of percentages.
+- **Local state:** `~/.oddpod.json` stores device names, timestamped battery readings and alert times.
 - **No menu bar icon, no window, no dock item.**
 
-The whole thing is under 100 lines in a single file. Reading it takes less time than
-reading this README.
+Read the [Python script](oddpod.py) or the [installer](scripts/install.sh).
 
 ## Known limits
 
-macOS exposes no charging flag for AirPods, so Oddpod infers charging from rising
-percentages. It needs about ten minutes of history before it will call a bud stuck, and
-it errs toward silence: a genuinely stuck bud that reads identically to a full one is
-invisible to it.
+Oddpod infers charging from battery changes. It can't tell whether a bud is physically
+seated. It won't warn if neither battery rises, if the stalled bud reads 95% or more,
+or if your Mac doesn't get enough readings.
 
 Requires a device that macOS reports separate left and right batteries for — AirPods and
 AirPods Pro. AirPods Max report a single battery and are skipped.
@@ -88,7 +94,7 @@ AirPods Pro. AirPods Max report a single battery and are skipped.
 ## Troubleshooting
 
 ```sh
-launchctl list | grep oddpod      # should print: -  0  com.oddpod.watch
+launchctl list | grep oddpod      # look for com.oddpod.watch
 cat /tmp/oddpod.err               # stderr from the agent
 python3 oddpod.py                 # run a poll by hand
 python3 oddpod.py --selftest      # exercise the detection logic
@@ -99,6 +105,8 @@ No notification arriving? Check Script Editor under System Settings → Notifica
 first — that's the usual cause. Delete `~/.oddpod.json` to reset history.
 
 ## Contributing
+
+If Oddpod saved you from a dead AirPod, a star helps others find it.
 
 Issues and pull requests welcome. `python3 oddpod.py --selftest` must pass; add an
 assertion to `selftest()` for any change to the detection logic. Keep it one file with
