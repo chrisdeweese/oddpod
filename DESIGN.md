@@ -40,8 +40,7 @@ constraints *are* the sales pitch.
 
 ### 6. The site ships like the product
 One HTML file. No build step, no framework, no external requests, system fonts.
-A 130-line Python script whose landing page pulls in a CDN bundle is telling on
-itself.
+A single Python script shouldn’t need a CDN bundle to explain what it does.
 
 ### Applied specifics
 - System font stack — this is a macOS utility; it should read as one.
